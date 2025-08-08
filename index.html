@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ticket Booking</title>
+  <style>
+    :root{
+      --bg:#f5f7fb; --card:#ffffff; --accent:#2563eb; --muted:#6b7280; --green:#10b981;
+      --seat-available:#e6eefc; --seat-selected:#2563eb; --seat-taken:#cbd5e1;
+    }
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:var(--bg);color:#111}
+    .container{max-width:980px;margin:36px auto;padding:20px;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .grid{display:grid;gap:16px;grid-template-columns:1fr 320px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .controls{display:flex;flex-direction:column;gap:12px}
+    input[type="date"], select, input[type="time"], .qty{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:#fff}
+    .showtime{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{display:inline-block;padding:10px 14px;border-radius:9px;background:var(--accent);color:#fff;border:none;cursor:pointer}
+    .btn-outline{background:transparent;border:1px solid #cbd5e1;color:var(--muted);padding:9px 12px;border-radius:9px;cursor:pointer}
+    .seats-wrap{display:flex;gap:20px;align-items:flex-start}
+    .seating{background:#fbfdff;padding:14px;border-radius:10px;flex:1}
+    .legend{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+    .legend span{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+    .box{width:18px;height:14px;border-radius:4px;display:inline-block}
+    .seat-grid{display:grid;grid-template-columns:repeat(8,36px);gap:8px;padding:8px;border-radius:6px}
+    .seat{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;border:1px solid rgba(15,23,42,0.06);user-select:none}
+    .seat.available{background:var(--seat-available);color:#08306b}
+    .seat.selected{background:var(--seat-selected);color:#fff}
+    .seat.taken{background:var(--seat-taken);color:#666;cursor:not-allowed}
+    .right{min-width:260px}
+    .summary{display:flex;flex-direction:column;gap:12px}
+    .line{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:#f8fafc}
+    .total{font-weight:700;font-size:18px}
+    .small{font-size:13px;color:var(--muted)}
+    footer{margin-top:14px;text-align:center;color:var(--muted);font-size:13px}
+    /* responsive */
+    @media (max-width:880px){.grid{grid-template-columns:1fr} .right{min-width:auto}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>EasyTickets — Book Your Seat</h1>
+      <div class="small">Simple demo · no real payments</div>
+    </header>
+
+    <div class="card grid">
+      <section>
+        <div class="controls">
+          <div>
+            <label for="movie">Event / Movie</label>
+            <select id="movie">
+              <option value="Concert: Indie Night" data-price="450">Concert: Indie Night — ₹450</option>
+              <option value="Movie: Space Saga" data-price="200">Movie: Space Saga — ₹200</option>
+              <option value="Play: The Last Letter" data-price="300">Play: The Last Letter — ₹300</option>
+            </select>
+          </div>
+
+          <div style="display:flex;gap:12px;">
+            <div style="flex:1;">
+              <label for="date">Date</label>
+              <input id="date" type="date"/>
+            </div>
+            <div style="width:120px;">
+              <label for="time">Time</label>
+              <select id="time">
+                <option>12:00</option>
+                <option>15:00</option>
+                <option>18:00</option>
+                <option>21:00</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="flex:1">
+              <label for="adult">Adults</label>
+              <input id="adult" class="qty" type="number" min="0" value="1"/>
+            </div>
+            <div style="width:110px;">
+              <label for="child">Children</label>
+              <input id="child" class="qty" type="number" min="0" value="0"/>
+            </div>
+          </div>
+
+          <div>
+            <label>Choose Seats</label>
+            <div class="seats-wrap">
+              <div class="seating">
+                <div class="legend">
+                  <span><i class="box" style="background:var(--seat-available)"></i> Available</span>
+                  <span><i class="box" style="background:var(--seat-selected)"></i> Selected</span>
+                  <span><i class="box" style="background:var(--seat-taken)"></i> Taken</span>
+                </div>
+                <div id="seatGrid" class="seat-grid" aria-label="Seat map"></div>
+                <div class="small" style="margin-top:10px">Tip: Click seats to select. Max 8 seats allowed.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right">
+        <div class="card" style="padding:14px;">
+          <div class="summary">
+            <div class="line"><div class="small">Selected Event</div><div id="selEvent">Concert: Indie Night</div></div>
+            <div class="line"><div class="small">Selected Date & Time</div><div id="selDate">—</div></div>
+            <div class="line"><div class="small">Seats</div><div id="selSeats">0</div></div>
+            <div class="line"><div class="small">Ticket price (per)</div><div id="unitPrice">₹450</div></div>
+            <div class="line"><div class="small">Subtotal</div><div id="subtotal">₹0</div></div>
+            <div class="line"><div class="small">Convenience Fee</div><div id="fee">₹20</div></div>
+            <div class="line total"><div>Total</div><div id="total">₹0</div></div>
+
+            <button id="bookBtn" class="btn" style="width:100%;">Confirm Booking</button>
+            <button id="resetBtn" class="btn-outline" style="width:100%;">Reset</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;text-align:center" class="small">
+          <div>Selected seats will be reserved for 5 minutes (demo only).</div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Made with ❤ — demo ticket booking UI</footer>
+  </div>
+
+  <!-- Modal (simple) -->
+  <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.5);align-items:center;justify-content:center">
+    <div style="background:white;padding:18px;border-radius:12px;max-width:420px;width:92%;box-shadow:0 8px 30px rgba(2,6,23,0.3)">
+      <h3 style="margin-top:0">Booking Summary</h3>
+      <div id="modalBody" style="font-size:14px;color:#111"></div>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        <button id="closeModal" class="btn-outline">Close</button>
+        <button id="confirmModal" class="btn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Basic data + initial setup ---
+    const seatGrid = document.getElementById('seatGrid');
+    const selSeats = document.getElementById('selSeats');
+    const unitPriceEl = document.getElementById('unitPrice');
+    const subtotalEl = document.getElementById('subtotal');
+    const feeEl = document.getElementById('fee');
+    const totalEl = document.getElementById('total');
+    const selDate = document.getElementById('selDate');
+    const selEvent = document.getElementById('selEvent');
+
+    const movieSelect = document.getElementById('movie');
+    const dateInput = document.getElementById('date');
+    const timeSelect = document.getElementById('time');
+    const adultQty = document.getElementById('adult');
+    const childQty = document.getElementById('child');
+    const bookBtn = document.getElementById('bookBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const modal = document.getElementById('modal');
+    const modalBody = document.getElementById('modalBody');
+    const closeModal = document.getElementById('closeModal');
+    const confirmModal = document.getElementById('confirmModal');
+
+    let seats = []; // {id, row, col, status: 'available'|'taken'|'selected'}
+    const ROWS = 6, COLS = 8;
+    const MAX_SELECT = 8;
+    const CONVENIENCE_FEE = 20;
+
+    // Create seat map with some randomly taken seats (demo)
+    function initSeats(){
+      seats = [];
+      let counter = 1;
+      for(let r=0;r<ROWS;r++){
+        for(let c=0;c<COLS;c++){
+          const status = Math.random() < 0.12 ? 'taken' : 'available'; // ~12% taken
+          seats.push({id: 'S' + counter, row:r+1, col:c+1, status});
+          counter++;
+        }
+      }
+    }
+
+    function renderSeats(){
+      seatGrid.innerHTML = '';
+      seats.forEach(s=>{
+        const el = document.createElement('div');
+        el.className = 'seat ' + s.status;
+        el.textContent = s.id.replace('S',''); // show number
+        el.title = s.id + (s.status === 'taken' ? ' (Taken)' : '');
+        el.dataset.id = s.id;
+        if(s.status !== 'taken'){
+          el.addEventListener('click', ()=>toggleSeat(s.id));
+        }
+        seatGrid.appendChild(el);
+      });
+    }
+
+    function toggleSeat(id){
+      const s = seats.find(x=>x.id===id);
+      if(!s || s.status === 'taken') return;
+      const selectedCount = seats.filter(x=>x.status==='selected').length;
+      if(s.status === 'available'){
+        if(selectedCount >= MAX_SELECT){ alert('Max ' + MAX_SELECT + ' seats allowed'); return; }
+        s.status = 'selected';
+      } else if(s.status === 'selected'){
+        s.status = 'available';
+      }
+      renderSeats(); updateSummary();
+    }
+
+    // Update visual summary & pricing
+    function updateSummary(){
+      const selected = seats.filter(s=>s.status==='selected').map(s=>s.id);
+      selSeats.textContent = selected.length;
+      const basePrice = Number(movieSelect.selectedOptions[0].dataset.price || 0);
+      unitPriceEl.textContent = '₹' + basePrice;
+      const adults = Number(adultQty.value) || 0;
+      const children = Number(childQty.value) || 0;
+      const ticketCount = Math.max(selected.length, adults + children); // assume seats = tickets; keep simple
+      // simple pricing: adult pays full, child pays 50%
+      const childPrice = Math.round(basePrice * 0.5);
+      const subtotal = (adults * basePrice) + (children * childPrice);
+      // If user selected seats > adults+children, consider selected seats as tickets
+      const seatsSelectedPrice = selected.length * basePrice;
+      // choose higher of the two (so seats selection drives the count)
+      const effectiveSubtotal = Math.max(subtotal, seatsSelectedPrice);
+      subtotalEl.textContent = '₹' + effectiveSubtotal;
+      feeEl.textContent = '₹' + (CONVENIENCE_FEE);
+      totalEl.textContent = '₹' + (effectiveSubtotal + CONVENIENCE_FEE);
+      // update event/date in right column
+      selEvent.textContent = movieSelect.value;
+      const d = dateInput.value ? dateInput.value : '—';
+      selDate.textContent = d + ' · ' + timeSelect.value;
+    }
+
+    // Reset everything
+    function resetAll(){
+      initSeats();
+      renderSeats();
+      adultQty.value = 1; childQty.value = 0;
+      dateInput.value = '';
+      movieSelect.selectedIndex = 0;
+      timeSelect.selectedIndex = 0;
+      updateSummary();
+    }
+
+    // Booking flow: show modal with details
+    function showBookingModal(){
+      const selected = seats.filter(s=>s.status==='selected').map(s=>s.id);
+      const adults = Number(adultQty.value) || 0;
+      const children = Number(childQty.value) || 0;
+      const basePrice = Number(movieSelect.selectedOptions[0].dataset.price || 0);
+      const childPrice = Math.round(basePrice * 0.5);
+      const ticketCount = Math.max(selected.length, adults + children);
+      const seatsList = selected.length ? selected.join(', ') : '—';
+      const subtotal = Number(subtotalEl.textContent.replace('₹','')) || 0;
+      modalBody.innerHTML = `
+        <div><strong>Event:</strong> ${movieSelect.value}</div>
+        <div><strong>Date & Time:</strong> ${dateInput.value || '—'} · ${timeSelect.value}</div>
+        <div><strong>Adults:</strong> ${adults} · <strong>Children:</strong> ${children}</div>
+        <div><strong>Seats:</strong> ${seatsList}</div>
+        <div style="margin-top:8px"><strong>Subtotal:</strong> ₹${subtotal}</div>
+        <div><strong>Convenience Fee:</strong> ₹${CONVENIENCE_FEE}</div>
+        <div style="font-weight:700;margin-top:8px"><strong>Total:</strong> ${totalEl.textContent}</div>
+        <div style="margin-top:10px;color:var(--muted);font-size:13px">This is a demo. No real payment will occur.</div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    // Confirm booking (demo)
+    function confirmBooking(){
+      // mark selected seats as taken
+      seats.forEach(s => { if(s.status === 'selected') s.status = 'taken'; });
+      renderSeats(); updateSummary();
+      modal.style.display = 'none';
+      alert('Booking confirmed! A demo receipt was generated (no real email).');
+    }
+
+    // --- initial run ---
+    initSeats();
+    renderSeats();
+    updateSummary();
+
+    // event listeners
+    movieSelect.addEventListener('change', updateSummary);
+    dateInput.addEventListener('change', updateSummary);
+    timeSelect.addEventListener('change', updateSummary);
+    adultQty.addEventListener('input', updateSummary);
+    childQty.addEventListener('input', updateSummary);
+    resetBtn.addEventListener('click', resetAll);
+    bookBtn.addEventListener('click', ()=>{
+      // basic validation: date and at least one seat/ticket
+      const selectedCount = seats.filter(s=>s.status==='selected').length;
+      const adults = Number(adultQty.value) || 0;
+      const children = Number(childQty.value) || 0;
+      const tickets = adults + children;
+      if(!dateInput.value){ alert('Please select a date'); return; }
+      if(selectedCount === 0 && tickets === 0){ alert('Select at least one seat or set ticket count'); return; }
+      showBookingModal();
+    });
+    closeModal.addEventListener('click', ()=>modal.style.display = 'none');
+    confirmModal.addEventListener('click', confirmBooking);
+
+    // helper: set minimum date to today
+    (function setMinDate(){
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth()+1).padStart(2,'0');
+      const dd = String(today.getDate()).padStart(2,'0');
+      dateInput.min = ${yyyy}-${mm}-${dd};
+    })();
+
+    // small UX: click outside modal closes
+    modal.addEventListener('click', (e)=>{ if(e.target === modal) modal.style.display = 'none'; });
+
+  </script>
+</body>
+</html>
